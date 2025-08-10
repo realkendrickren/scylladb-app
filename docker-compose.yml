@@ -1,0 +1,50 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: scylla-app
+    ports:
+      - "8080:8080"
+    # This policy ensures the container restarts automatically if it fails.
+    restart: unless-stopped
+    # The healthcheck allows Docker to verify the application is running correctly.
+    healthcheck:
+      # The command to check the Spring Boot Actuator health endpoint.
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s # Give the app time to start before the first check.
+    environment:
+      # IMPORTANT: Change this to a comma-separated list of your ScyllaDB node names or IPs.
+      - SCYLLADB_SERVERS=node1,node2,node3
+      # IMPORTANT: Ensure this matches the datacenter name of your ScyllaDB cluster.
+      - SCYLLADB_LOCAL_DATACENTER=datacenter1
+      # Not secure I know, but this is just a demo. :-)
+      - SCYLLADB_USERNAME=cassandra
+      - SCYLLADB_PASSWORD=cassandra
+      # Optional: Override default query settings from application.properties
+      - SCYLLADB_REPLICATION_FACTOR=3
+      # Client request timeout in seconds.
+      # - SCYLLADB_REQUEST_TIMEOUT=300
+
+      # - SCYLLADB_THROTTLER_MAX_REQUESTS=2048
+      # - SCYLLADB_THROTTLER_MAX_QUEUE_SIZE=100000
+
+      # Counting query timeout setting in seconds, append "using timeout <seconds>" to the counting query if defined.
+      # - SCYLLADB_QUERY_COUNT_TIMEOUT=60
+
+      - SCYLLADB_QUERY_BATCH_SIZE=100
+      # - SCYLLADB_QUERY_MAX_IN_FLIGHT_BATCHES=1000
+      # - SPRING_MVC_ASYNC_REQUEST_TIMEOUT=310000
+      - SCYLLADB_QUERY_CONSISTENCY_LEVEL=LOCAL_QUORUM
+    networks:
+      - scylla-cluster-net
+
+networks:
+  # Use the same network as your ScyllaDB cluster.
+  # You must create it first, refer to the Readme file for instructions.
+  # or ensure your ScyllaDB compose file defines it.
+  scylla-cluster-net:
+    external: true
